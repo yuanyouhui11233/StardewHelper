@@ -6,10 +6,10 @@ namespace StardewHelper.Features;
 
 internal static class MachineAssist
 {
-    public static void TryOne(Farmer player)
+    public static void TryOne(Farmer player, int radius, bool load)
     {
         var location = player.currentLocation;
-        foreach (var tile in Nearby.Tiles(player.Tile))
+        foreach (var tile in Nearby.Tiles(player.Tile, radius))
         {
             if (!location.Objects.TryGetValue(tile, out var machine)
                 || !InventoryRules.CanProcess(machine.QualifiedItemId))
@@ -23,7 +23,7 @@ internal static class MachineAssist
             }
 
             // PlaceInMachine deducts the input. Never decrement the stack a second time.
-            if (machine.heldObject.Value is null && player.ActiveObject is { } input
+            if (load && machine.heldObject.Value is null && player.ActiveObject is { } input
                 && InventoryRules.CanLoad(input.questItem.Value, input.Quality,
                     input.Category is SObject.FruitsCategory or SObject.VegetableCategory)
                 && machine.GetMachineData() is { } data

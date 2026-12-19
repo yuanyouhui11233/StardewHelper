@@ -4,10 +4,10 @@ namespace StardewHelper.Features;
 
 internal static class Nearby
 {
-    public static IEnumerable<Vector2> Tiles(Vector2 origin)
+    public static IEnumerable<Vector2> Tiles(Vector2 origin, int radius)
     {
-        for (int y = -1; y <= 1; y++)
-            for (int x = -1; x <= 1; x++)
+        for (int y = -radius; y <= radius; y++)
+            for (int x = -radius; x <= radius; x++)
                 yield return origin + new Vector2(x, y);
     }
 }

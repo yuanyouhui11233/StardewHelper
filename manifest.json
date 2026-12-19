@@ -1,8 +1,8 @@
 {
   "Name": "星露谷养老助手",
   "Author": "liuchang",
-  "Version": "0.1.0",
-  "Description": "单人农场的钓鱼、收获、抚摸、加工、归仓与时间辅助。",
+  "Version": "0.2.0",
+  "Description": "单人农场的钓鱼、收获、抚摸、加工、全局仓储与时间辅助。",
   "UniqueID": "LiuChang.StardewHelper",
   "EntryDll": "StardewHelper.dll",
   "MinimumApiVersion": "4.5.2"

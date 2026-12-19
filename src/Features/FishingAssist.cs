@@ -6,11 +6,11 @@ namespace StardewHelper.Features;
 
 internal static class FishingAssist
 {
-    public static void Update(Farmer player, FishingRod rod)
+    public static void Update(Farmer player, FishingRod rod, bool hook, bool follow)
     {
         if (Game1.activeClickableMenu is BobberBar bar)
         {
-            if (bar.fadeIn || bar.fadeOut)
+            if (!follow || bar.fadeIn || bar.fadeOut)
                 return;
 
             // Follow the fish without forcing the catch result or changing treasure flags.
@@ -18,7 +18,7 @@ internal static class FishingAssist
             bar.bobberBarPos = Math.Clamp(center, 0, Math.Max(0, BobberBar.bobberBarTrackHeight - bar.bobberBarHeight));
             bar.bobberBarSpeed = 0;
         }
-        else if (Game1.activeClickableMenu is null && rod.isFishing && rod.isNibbling
+        else if (hook && Game1.activeClickableMenu is null && rod.isFishing && rod.isNibbling
                  && !rod.hit && !rod.isReeling && !rod.pullingOutOfWater && !rod.fishCaught)
         {
             rod.DoFunction(player.currentLocation, (int)rod.bobber.X, (int)rod.bobber.Y, 1, player);

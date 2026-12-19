@@ -5,14 +5,14 @@ namespace StardewHelper.Features;
 
 internal static class PetAssist
 {
-    public static void TryOne(Farmer player)
+    public static void TryOne(Farmer player, int radius)
     {
         if (Game1.timeOfDay >= 1900)
             return;
 
         foreach (var animal in player.currentLocation.Animals.Values)
         {
-            if (!animal.wasPet.Value && Vector2.DistanceSquared(animal.Tile, player.Tile) <= 4)
+            if (!animal.wasPet.Value && Vector2.DistanceSquared(animal.Tile, player.Tile) <= radius * radius)
             {
                 animal.pet(player, false);
                 return;
