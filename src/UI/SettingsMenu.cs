@@ -14,7 +14,7 @@ internal sealed class SettingsMenu : PanelMenu
 
     private record Binding(string Label, Func<SButton> Read, Action<SButton> Write);
 
-    private readonly string[] categories = { "全部", "农场", "钓鱼", "仓储", "时间", "快捷键" };
+    private readonly string[] categories = { "全部", "农场", "种植", "动物", "工具", "钓鱼", "仓储", "时间", "快捷键" };
     private readonly List<Row> rows = new();
     private readonly List<Binding> bindings = new();
     private readonly ModConfig config;
@@ -36,6 +36,7 @@ internal sealed class SettingsMenu : PanelMenu
         this.save = save;
         this.openStorage = openStorage;
         RegisterFarm();
+        RegisterAutomation();
         RegisterOther();
         Filter();
     }
@@ -53,11 +54,44 @@ internal sealed class SettingsMenu : PanelMenu
         var c = config;
         Toggle("农场", "自动收获", "农场与温室的手摘作物", "harvest shouhuo", () => c.Harvest, v => c.Harvest = v);
         Radius("农场", "收获半径", "harvest shouhuo", 3, () => c.HarvestRadius, v => c.HarvestRadius = v);
-        Toggle("农场", "自动抚摸", "19:00 前抚摸附近牲畜", "pet fumo 动物", () => c.PetAnimals, v => c.PetAnimals = v);
-        Radius("农场", "抚摸半径", "pet fumo 动物", 6, () => c.PetRadius, v => c.PetRadius = v);
+        Toggle("动物", "附近抚摸", "19:00 前抚摸附近牲畜", "pet fumo 动物", () => c.PetAnimals, v => c.PetAnimals = v);
+        Radius("动物", "抚摸半径", "pet fumo 动物", 6, () => c.PetRadius, v => c.PetRadius = v);
         Toggle("农场", "自动加工", "收取酒桶、罐头瓶成品", "machine jiagong", () => c.Machines, v => c.Machines = v);
         Toggle("农场", "加工时自动投料", "随加工生效，消耗手持普通果蔬", "machine load touliao", () => c.AutoLoad, v => c.AutoLoad = v);
         Radius("农场", "加工半径", "machine jiagong", 3, () => c.MachineRadius, v => c.MachineRadius = v);
+    }
+
+    private void RegisterAutomation()
+    {
+        var c = config;
+        Toggle("农场", "自动浇水", "用背包水壶，每格用水 1 份", "water jiaoshui", () => c.AutoWater, v => c.AutoWater = v);
+        Toggle("农场", "全农场浇水", "关闭后只浇身边 3x3 范围", "water jiaoshui", () => c.WholeFarm, v => c.WholeFarm = v);
+        Toggle("农场", "浇水消耗体力", "按耕种等级扣除，保留 10 点", "energy stamina", () => c.WaterStamina, v => c.WaterStamina = v);
+        Toggle("农场", "雨天跳过室外", "温室仍正常浇水", "rain", () => c.SkipRain, v => c.SkipRain = v);
+        Toggle("种植", "原作物补种", "收获后仅补同种，保留再生作物", "plant buzhong", () => c.Replant, v => c.Replant = v);
+        Toggle("种植", "换季检查", "按基础生长天数，来不及成熟就跳过", "season", () => c.CheckSeason, v => c.CheckSeason = v);
+        Toggle("种植", "自动施肥", "补种或靠近新苗时施肥，不覆盖旧肥", "fertilizer shifei", () => c.Fertilize, v => c.Fertilize = v);
+        rows.Add(new("种植", "使用肥料", "点击切换，缺货时不使用替代品", "fertilizer shifei",
+            () =>
+            {
+                int index = FarmRules.FertilizerIndex(c.FertilizerId);
+                return index >= 0 ? FarmRules.Fertilizers[index].Label : "未选择";
+            },
+            _ =>
+            {
+                int next = (FarmRules.FertilizerIndex(c.FertilizerId) + 1) % FarmRules.Fertilizers.Length;
+                c.FertilizerId = FarmRules.Fertilizers[next].Id;
+                Save();
+            }));
+        Toggle("种植", "允许从仓库取料", "优先背包，不足时从箱子取种子和肥料", "storage cangku", () => c.UseStorage, v => c.UseStorage = v);
+        Toggle("种植", "收获物自动归仓", "只存自动收获新增量，遵守背包锁定", "stash guicang", () => c.StoreHarvest, v => c.StoreHarvest = v);
+        Toggle("动物", "全场抚摸", "优先于附近抚摸，19:00 前每天一次", "pet fumo", () => c.PetAll, v => c.PetAll = v);
+        Toggle("动物", "自动收集畜产品", "捡蛋，带桶挤奶，带剪刀剪毛，消耗体力", "milk egg wool", () => c.CollectProducts, v => c.CollectProducts = v);
+        Toggle("动物", "自动补充干草", "每天用筒仓干草填充有牲畜的食槽", "hay feed", () => c.FeedAnimals, v => c.FeedAnimals = v);
+        Toggle("工具", "自动切换工具", "手持工具或空手，对目标按使用工具键", "tool gongju", () => c.SwitchTools, v => c.SwitchTools = v);
+        Toggle("工具", "自动开关栅栏门", "靠近开门，走远后关闭助手打开的门", "gate men", () => c.AutoGate, v => c.AutoGate = v);
+        Toggle("工具", "靠近水源灌满水壶", "只在游戏允许取水的位置补水", "water refill", () => c.Refill, v => c.Refill = v);
+        Toggle("工具", "清理附近杂物", "主农场 3x3 内的杂草、树枝和普通石块", "clean debris", () => c.ClearDebris, v => c.ClearDebris = v);
     }
 
     private void RegisterOther()
@@ -176,11 +210,11 @@ internal sealed class SettingsMenu : PanelMenu
         Input(b, "搜索功能或关键词，如归仓或 fish", 216, 30, 414);
         Button(b, "清空", 640, 30, 78, () => Select(category));
         Button(b, "关闭  Esc", 728, 30, 102, () => exitThisMenu());
-        int top = 96;
+        int top = 81;
         foreach (string group in categories)
         {
             Button(b, group, 34, top, 164, () => Select(group), group == category && query.Length == 0);
-            top += 56;
+            top += 41;
         }
         Button(b, $"仓库  {config.StorageKey}", 34, 456, 164, openStorage, enabled: !paused);
         int y = 90;

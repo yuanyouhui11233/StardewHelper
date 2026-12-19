@@ -114,6 +114,33 @@ internal static class Depot
         return moved;
     }
 
+    // Only transfer the increase caused by this harvest. Never sweep existing backpack stacks.
+    public static void StoreAdded(Farmer player, StorageSettings settings, string harvestId, int[] before)
+    {
+        List<Box>? boxes = null;
+        for (int i = 0; i < Math.Min(before.Length, player.Items.Count); i++)
+        {
+            if (settings.IsLocked(i) || i == player.CurrentToolIndex || player.Items[i] is not SObject item
+                || item.specialItem || item.questItem.Value || item.ItemId != harvestId
+                || item.maximumStackSize() <= 1 || item.Stack <= before[i]) continue;
+            int added = item.Stack - before[i];
+            boxes ??= Scan();
+            var destinations = boxes.Select(b => (box: b, rank: Rank(b.Items, item, true)))
+                .Where(pair => pair.rank < StorageRules.NoMatch).OrderBy(pair => pair.rank).ToList();
+            foreach (var (box, _) in destinations)
+            {
+                if (!box.Available) continue;
+                var offer = item.getOne();
+                offer.Stack = added;
+                int moved = StorageRules.Moved(added, box.Chest.addItem(offer)?.Stack ?? 0);
+                if (moved == item.Stack) player.Items[i] = null;
+                else item.Stack -= moved;
+                added -= moved;
+                if (added == 0) break;
+            }
+        }
+    }
+
     private static int Rank(IInventory contents, Item item, bool smart)
     {
         bool sameId = false, any = false, single = item.Category != 0;

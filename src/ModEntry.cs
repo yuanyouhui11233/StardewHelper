@@ -6,6 +6,7 @@ using StardewHelper.Core;
 using StardewHelper.Features;
 using StardewHelper.UI;
 using StardewHelper.Storage;
+using StardewHelper.Farming;
 
 namespace StardewHelper;
 
@@ -13,6 +14,9 @@ public sealed class ModEntry : Mod
 {
     private ModConfig config = new();
     private readonly GameClock clock = new();
+    private readonly FarmRoutine farm = new();
+    private readonly HarvestAssist harvest = new();
+    private uint tick;
     private bool paused;
     private StorageSettings storage = new();
     private const string StorageKey = "storage-v1";
@@ -38,9 +42,16 @@ public sealed class ModEntry : Mod
         {
             paused = false;
             storage = new();
-            clock.Reset();
+            ResetDay();
         };
-        helper.Events.GameLoop.DayStarted += (_, _) => clock.Reset();
+        helper.Events.GameLoop.DayStarted += (_, _) => ResetDay();
+    }
+
+    private void ResetDay()
+    {
+        clock.Reset();
+        farm.Reset();
+        harvest.Reset();
     }
 
     private static bool CanRun => Context.IsWorldReady && !Context.IsMultiplayer
@@ -75,6 +86,7 @@ public sealed class ModEntry : Mod
         {
             Helper.Input.Suppress(e.Button);
             paused = !paused;
+            harvest.Reset();
             clock.Reset();
             Game1.showGlobalMessage(paused ? "养老助手已暂停" : "养老助手已恢复");
         }
@@ -84,6 +96,8 @@ public sealed class ModEntry : Mod
             Game1.activeClickableMenu = new SettingsMenu(config, paused, OpenStorage, PauseOnError, () =>
             {
                 clock.Reset();
+                farm.Refresh();
+                harvest.Reset();
                 Helper.WriteConfig(config);
             });
         }
@@ -97,6 +111,17 @@ public sealed class ModEntry : Mod
         {
             Helper.Input.Suppress(e.Button);
             try { Game1.showGlobalMessage($"已归仓 {Stash.Run(Game1.player, storage, config.StashRadius)} 件物品"); }
+            catch (Exception error) { PauseOnError(error); }
+        }
+        else if (!paused && Idle && (config.SwitchTools || config.Replant))
+        {
+            try
+            {
+                bool hand = e.Button.IsActionButton();
+                if (!hand && !e.Button.IsUseToolButton()) return;
+                if (!hand && config.SwitchTools) ToolAssist.Select(Game1.player, e.Cursor.GrabTile);
+                if (config.Replant) harvest.Watch(Game1.player, e.Cursor.GrabTile, hand, tick);
+            }
             catch (Exception error) { PauseOnError(error); }
         }
     }
@@ -114,6 +139,7 @@ public sealed class ModEntry : Mod
 
     private void OnTick(object? sender, UpdateTickedEventArgs e)
     {
+        tick = e.Ticks;
         if (paused || !CanRun)
         {
             clock.Reset();
@@ -134,15 +160,21 @@ public sealed class ModEntry : Mod
         if (config.Fishing && player.CurrentTool is FishingRod rod)
             FishingAssist.Update(player, rod, config.AutoHook, config.FollowFish);
 
-        if (!e.IsMultipleOf(15) || !Idle)
+        if (e.IsMultipleOf(5) && Idle)
+        {
+            harvest.AfterInput(player, config, tick);
+            farm.Tick(player, config, tick);
+        }
+
+        if (!e.IsMultipleOf(15) || !Idle || player.isRidingHorse())
             return;
 
-        if (config.PetAnimals)
+        if (config.PetAnimals && !config.PetAll)
             PetAssist.TryOne(player, config.PetRadius);
         if (config.Machines && Idle)
             MachineAssist.TryOne(player, config.MachineRadius, config.AutoLoad);
         if (config.Harvest && Idle)
-            HarvestAssist.TryOne(player, config.HarvestRadius);
+            HarvestAssist.TryOne(player, config, storage);
     }
 
     private void PauseOnError(Exception error)

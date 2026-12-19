@@ -7,7 +7,7 @@ internal static class PetAssist
 {
     public static void TryOne(Farmer player, int radius)
     {
-        if (Game1.timeOfDay >= 1900)
+        if (!StardewHelper.Farming.Livestock.CanPet(player))
             return;
 
         foreach (var animal in player.currentLocation.Animals.Values)
