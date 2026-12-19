@@ -1,0 +1,45 @@
+# .NET 编译和发布产物（含 tests 下的项目）
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+*.dll
+*.pdb
+*.nupkg
+*.snupkg
+*.binlog
+
+# 测试结果和覆盖率报告
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+coverage.*.xml
+
+# SMAPI 运行配置、日志及本地打包文件
+config.json
+config.json.bak
+*.log
+/StardewHelper-*.zip
+/dist/
+
+# Visual Studio、Rider 和 VS Code 本地设置
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# 本地环境变量（允许提交配置示例）
+.env
+.env.*
+!.env.example
+
+# macOS 和编辑器临时文件
+.DS_Store
+._*
+*.swp
+*~
