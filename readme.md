@@ -21,6 +21,25 @@
 
 > **投料会消耗物品。** 开启加工后，站在一排空酒桶旁可能连续投入多份手持果蔬。如果只想收成品，先切换到工具。P 只暂停助手，不会撤销已发生的操作或暂停游戏。
 
+## 双击启动与重新构建（macOS）
+
+游戏功能由 SMAPI 加载 C# 类库。附带的 Swift 启动器负责安装助手和打开 Steam，本身不运行游戏逻辑。
+
+1. 打开 `dist/星露谷养老助手.app`。若缺少 SMAPI，按提示前往官网下载，安装完成后重新打开启动器。
+2. 首次安装或更换版本时，先退出游戏再选“安装并启动”。启动器仅写入助手的 DLL 和清单，保留配置。已安装相同版本且文件一致时，直接通过 Steam 启动游戏。
+3. 进入单人存档，等角色能自由移动后按 **K**。以后也可以从 Steam 直接启动。
+
+启动器按 Mac 默认 Steam 库定位游戏。自定义游戏库请按下文手动安装。使用编译好的应用无需 .NET SDK。
+
+**从源码重新打包**　需要 Xcode Command Line Tools、可构建 net6.0 的 .NET SDK 和 SMAPI 程序集。在项目根目录运行以下命令，也可以在 Finder 双击 `macOS/build.command`。
+
+```bash
+./macOS/build.command
+open "dist/星露谷养老助手.app"
+```
+
+脚本会编译 C# 和 Swift，将 Mod 放进应用资源目录并做本机临时签名。它只检查安装状态，不启动游戏。可用 `GAME_PATH` 和 `SMAPI_PATH` 指定编译依赖位置。没有全局 SDK 或游戏目录内的 SMAPI 时，脚本也会查找本地的 `artifacts/sdk/dotnet` 和 `artifacts/api/StardewModdingAPI.dll`。这些本地依赖及 `dist/` 不随 Git 提交。
+
 ## 安装与更新
 
 1. 退出游戏。从 [SMAPI 官网](https://smapi.io/) 获取安装包，按 [macOS 安装指南](https://stardewvalleywiki.com/Modding:Installing_SMAPI_on_Mac) 安装。建议先启动一次，确认 SMAPI 能运行，再退出游戏。
@@ -70,6 +89,10 @@ StardewHelper/
 ├── readme.md
 ├── manifest.json                 SMAPI 标识、版本、入口 DLL 和最低 API 版本
 ├── StardewHelper.csproj          编译目标、本地依赖路径和输出规则
+├── macOS/
+│   ├── build.command             构建本机启动器并打包 Mod
+│   ├── main.swift                检查环境、确认安装、调用 Steam
+│   └── Info.plist                应用名称和入口
 ├── src/
 │   ├── ModEntry.cs               注册事件、检查游戏状态、调度功能、异常暂停
 │   ├── ModConfig.cs              配置字段和默认按键
@@ -117,7 +140,7 @@ GAME="$HOME/Library/Application Support/Steam/steamapps/common/Stardew Valley/Co
 dotnet build -c Release -p:GamePath="$GAME" -p:SmapiPath="$GAME"
 ```
 
-构建只写入项目的 `bin` 和 `obj` 目录。确认游戏已退出、上面的 `GAME` 已设置且 SMAPI 已安装后，可执行以下命令部署。只复制两个发布文件，保留现有配置。
+单独执行 dotnet build 只写入项目的 `bin` 和 `obj` 目录。确认游戏已退出、上面的 `GAME` 已设置且 SMAPI 已安装后，可执行以下命令部署。只复制两个发布文件，保留现有配置。
 
 ```bash
 if [ -f "$GAME/StardewModdingAPI.dll" ] && [ -d "$GAME/Mods" ]; then
